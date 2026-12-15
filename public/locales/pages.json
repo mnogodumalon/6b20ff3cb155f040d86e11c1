@@ -1,0 +1,24 @@
+{
+  "pages": {
+    "en": {
+      "Alle Favoriten sind versendet.": "All favorites have been sent.",
+      "Alle Suchanfragen sind bearbeitet — {0} Favoriten warten noch auf den Versand.": "All search requests have been processed — {0} favorites are still waiting to be sent.",
+      "Alles erledigt — Zeit für die nächste Reise.": "All done — time for the next trip.",
+      "Angebot erfassen": "Add offer",
+      "Favoriten nicht versendet": "Favorites not sent",
+      "Favoriten noch nicht versendet": "Favorites not yet sent",
+      "Neue Suchanfrage": "New search request",
+      "Neueste Angebote nach Rang": "Latest offers by rank",
+      "Noch keine Angebote gespeichert.": "No offers saved yet.",
+      "Noch nicht versendet": "Not yet sent",
+      "Offen ohne Angebote": "Open without offers",
+      "Ohne Rang": "No rank",
+      "Rang {0}": "Rank {0}",
+      "Versenden": "Send",
+      "noch keine": "none yet",
+      "{0} wartet auf Ferienangebote — {1} Favoriten sind noch nicht versendet.": "{0} awaiting holiday offers — {1} favorites have not been sent yet.",
+      "Ø Bewertung der Angebote": "Avg. rating of offers"
+    }
+  },
+  "v": 1
+}
