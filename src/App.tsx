@@ -14,6 +14,11 @@ import { IntentPolicyLoader } from '@/components/IntentPolicyLoader';
 import IntentsAdmin from '@/pages/IntentsAdmin';
 import AppMap from '@/pages/AppMap';
 // <custom:imports>
+const IntentSuchanfrageErfassenPage = lazy(() => import('@/pages/intents/SuchanfrageErfassenPage'));
+import { DashboardSkeleton } from '@/components/DashboardStates';
+const IntentAngeboteErfassenPage = lazy(() => import('@/pages/intents/AngeboteErfassenPage'));
+const IntentFavoritMerkenPage = lazy(() => import('@/pages/intents/FavoritMerkenPage'));
+const IntentFavoritenVersendenPage = lazy(() => import('@/pages/intents/FavoritenVersendenPage'));
 // </custom:imports>
 
 // Lazy: public pages live outside <Layout> and only load on /#/public/:slug —
@@ -85,6 +90,10 @@ export default function App() {
                 <Route path="verwaltung/oeffentliche-seiten" element={<PublicPagesAdmin />} />
                 <Route path="verwaltung/oeffentliche-seiten/:slug/felder" element={<PublicPageFields />} />
                 {/* <custom:routes> */}
+                <Route path="intents/suchanfrage-erfassen" element={<Suspense fallback={<DashboardSkeleton />}><IntentSuchanfrageErfassenPage /></Suspense>} />
+                <Route path="intents/angebote-erfassen" element={<Suspense fallback={<DashboardSkeleton />}><IntentAngeboteErfassenPage /></Suspense>} />
+                <Route path="intents/favorit-merken" element={<Suspense fallback={<DashboardSkeleton />}><IntentFavoritMerkenPage /></Suspense>} />
+                <Route path="intents/favoriten-versenden" element={<Suspense fallback={<DashboardSkeleton />}><IntentFavoritenVersendenPage /></Suspense>} />
                 {/* </custom:routes> */}
                 {/* An unknown hash (a bookmark from before a rebuild renamed the
                     flows, a mistyped link) must not be a blank page. */}

@@ -20,6 +20,7 @@
 import type { ComponentType } from 'react';
 
 // <custom:intent-imports>
+import { IconSearch, IconListDetails, IconHeart, IconMailForward } from '@tabler/icons-react';
 // </custom:intent-imports>
 
 export interface IntentLink {
@@ -42,6 +43,10 @@ export interface IntentLink {
 
 export const INTENTS: IntentLink[] = [
   // <custom:intents>
+  { path: '/intents/suchanfrage-erfassen', label: { de: 'Suchanfrage erfassen', en: 'Create search request' }, icon: IconSearch, description: 'Eine neue Urlaubssuche mit Nutzer, Suchart, Reisezeitraum, Personen, Budget, Region, Ferienart und Ausstattung anlegen.' },
+  { path: '/intents/angebote-erfassen', label: { de: 'Angebote zur Suche erfassen', en: 'Add offers to a search' }, icon: IconListDetails, description: 'Zu einer offenen Suchanfrage mehrere gefundene Ferienangebote mit Preis, Bewertung und Rang speichern und den Suchstatus setzen.' },
+  { path: '/intents/favorit-merken', label: { de: 'Angebot als Favorit merken', en: 'Save offer as favorite' }, icon: IconHeart, description: 'Ein Ferienangebot für einen Nutzer mit Notiz als Favorit speichern.' },
+  { path: '/intents/favoriten-versenden', label: { de: 'Favoriten per E-Mail versenden', en: 'Send favorites by email' }, icon: IconMailForward, description: 'Noch nicht versendete Favoriten auswählen und per E-Mail an das eigene Konto senden; Versandstatus und Datum werden gesetzt.' },
   // </custom:intents>
 ];
 
@@ -52,7 +57,7 @@ export const INTENTS: IntentLink[] = [
  * purpose — a scaffold update resets it to false (self-healing if Phase 2
  * never ran).
  */
-export const INTENTS_PENDING = true;
+export const INTENTS_PENDING = false;
 
 /**
  * When the Phase-1 bundle was deployed (ISO, set by the service together with
