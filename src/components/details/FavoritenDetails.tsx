@@ -6,6 +6,7 @@ import {
 } from '@/components/widgets/RecordView';
 import { t, appLabel, fieldLabel } from '@/i18n';
 import { usePermissions } from '@/lib/permissions';
+import { displayNameOf } from '@/lib/journey/rules';
 
 export interface FavoritenDetailsProps {
   /** Der Record — enriched oder roh; alle Felder werden hier gerendert. */
@@ -43,13 +44,13 @@ export function FavoritenDetails({
       <RecordSection title={t('relations')} cols={2}>
         <RecordRelation
           label={fieldLabel('favoriten', 'nutzer')}
-          name={nutzerTarget?.fields.vorname ?? '—'}
+          name={nutzerTarget ? (displayNameOf('nutzer', nutzerTarget.fields as Record<string, unknown>) || '—') : '—'}
           meta={[nutzerTarget?.fields.email].filter(Boolean).join(' · ') || undefined}
           onClick={nutzerTarget && onOpenNutzer ? () => onOpenNutzer!(nutzerTarget!) : undefined}
         />
         <RecordRelation
           label={fieldLabel('favoriten', 'angebot')}
-          name={angebotTarget?.fields.titel ?? '—'}
+          name={angebotTarget ? (displayNameOf('ferienangebote', angebotTarget.fields as Record<string, unknown>) || '—') : '—'}
           meta={[angebotTarget?.fields.standort].filter(Boolean).join(' · ') || undefined}
           onClick={angebotTarget && onOpenFerienangebote ? () => onOpenFerienangebote!(angebotTarget!) : undefined}
         />

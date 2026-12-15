@@ -13,7 +13,7 @@
  *  ✓ useState<FerienportaleDialogDefaults | undefined>(undefined)
  */
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import type { Ferienportale, LookupValue } from '@/types/app';
+import type { Ferienportale, LookupValue, CreateFerienportale } from '@/types/app';
 import { APP_IDS, LOOKUP_OPTIONS } from '@/types/app';
 import { extractRecordId, createRecordUrl, cleanFieldsForApi, getUserProfile } from '@/services/livingAppsService';
 import {
@@ -24,7 +24,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { ComputedContext } from '@/config/form-enhancements/types';
-import { applyFieldOrder, flattenFieldOrder, applyDefaults, evalComputed, numberInputProps, clampNumberValue, classifyComputed, extractApplookupRefs, mergeApplookupRefs, resolveApplookupRef } from '@/config/form-enhancements/types';
+import { applyFieldOrder, flattenFieldOrder, applyDefaults, evalComputed, numberInputProps, clampNumberValue, classifyComputed, extractApplookupRefs, mergeApplookupRefs, resolveApplookupRef, dialogLabel, dropHidden } from '@/config/form-enhancements/types';
 import { formEnhancements, computedDeps, computedApplookupRefs } from '@/config/form-enhancements/Ferienportale';
 import { AttachmentsSection } from '@/components/AttachmentsSection';
 import { requiredMessage } from '@/lib/journey/messages';
@@ -92,6 +92,7 @@ export function FerienportaleDialog({ open, onClose, onSubmit, defaultValues, re
   }, [fields, normalizedDefaults]);
   // Fields the plan assigns to a tool (empty without a plan).
   const SYSTEM_ASSIGNED: string[] = [];
+  const PLAN_CREATE_PRESETS: Partial<CreateFerienportale> = {};
   const [showErrors, setShowErrors] = useState(false);
   const REQUIRED_FIELDS = ['portalname'] as const;
   const missingRequired = REQUIRED_FIELDS.filter(k => {
@@ -147,7 +148,7 @@ export function FerienportaleDialog({ open, onClose, onSubmit, defaultValues, re
 
   useEffect(() => {
     if (open) {
-      setFields(applyDefaults(normalizedDefaults ?? {}, formEnhancements.defaults) as Partial<Ferienportale['fields']>);
+      setFields(applyDefaults({ ...(recordId ? {} : normalizeDefaults(PLAN_CREATE_PRESETS)), ...(normalizedDefaults ?? {}) }, formEnhancements.defaults) as Partial<Ferienportale['fields']>);
       setPreview(null);
       setScanSuccess(false);
       setAiText('');
@@ -303,17 +304,21 @@ export function FerienportaleDialog({ open, onClose, onSubmit, defaultValues, re
     }
   }, []);
 
-  const DIALOG_INTENT = defaultValues
-    ? t('edit_entity', { entity: appLabel('ferienportale') })
-    : t('new_entity', { entity: appLabel('ferienportale') });
+  // EDIT is a record, not a prefill: openCreate(defaults) used to read „bearbeiten“
+  // (acceptance 4, L-42) because the title keyed on defaultValues
+  const DIALOG_INTENT = recordId
+    ? (formEnhancements.title?.edit ?? t('edit_entity', { entity: appLabel('ferienportale') }))
+    : (formEnhancements.title?.create ?? t('new_entity', { entity: appLabel('ferienportale') }));
+  // the dialog's word for a field — the config may rename it (S-3)
+  const labelFor = (k: string) => dialogLabel(formEnhancements, k, fieldLabel('ferienportale', k));
 
   const fieldBlocks: Record<string, React.ReactNode> = {
     'portalname': (
       <div key="portalname" className="space-y-1.5">
-        <Label htmlFor="portalname">{fieldLabel('ferienportale', 'portalname')} <span className="text-destructive" aria-hidden="true">*</span></Label>
+        <Label htmlFor="portalname">{labelFor('portalname')} <span className="text-destructive" aria-hidden="true">*</span></Label>
         <Input
           id="portalname"
-          placeholder="z. B. Booking.com"
+          placeholder=""
           value={fields.portalname ?? ''}
           onChange={e => setFields(f => ({ ...f, portalname: e.target.value }))}
           required
@@ -325,12 +330,12 @@ export function FerienportaleDialog({ open, onClose, onSubmit, defaultValues, re
     ),
     'webadresse': (
       <div key="webadresse" className="space-y-1.5">
-        <Label htmlFor="webadresse">{fieldLabel('ferienportale', 'webadresse')}</Label>
+        <Label htmlFor="webadresse">{labelFor('webadresse')}</Label>
         <Input
           id="webadresse"
           type="url"
           inputMode="url"
-          placeholder="z. B. https://www.booking.com"
+          placeholder=""
           value={fields.webadresse ?? ''}
           onChange={e => setFields(f => ({ ...f, webadresse: e.target.value }))}
         />
@@ -338,7 +343,7 @@ export function FerienportaleDialog({ open, onClose, onSubmit, defaultValues, re
     ),
     'portaltyp': (
       <div key="portaltyp" className="space-y-1.5">
-        <Label htmlFor="portaltyp">{fieldLabel('ferienportale', 'portaltyp')}</Label>
+        <Label htmlFor="portaltyp">{labelFor('portaltyp')}</Label>
         <div role="radiogroup" className="flex flex-wrap gap-1.5">
           <button
             type="button"
@@ -410,7 +415,7 @@ export function FerienportaleDialog({ open, onClose, onSubmit, defaultValues, re
     ),
     'anbindung': (
       <div key="anbindung" className="space-y-1.5">
-        <Label htmlFor="anbindung">{fieldLabel('ferienportale', 'anbindung')}</Label>
+        <Label htmlFor="anbindung">{labelFor('anbindung')}</Label>
         <div role="radiogroup" className="flex flex-wrap gap-1.5">
           <button
             type="button"
@@ -456,19 +461,27 @@ export function FerienportaleDialog({ open, onClose, onSubmit, defaultValues, re
     ),
     'aktiv': (
       <div key="aktiv" className="space-y-1.5">
-        <Label htmlFor="aktiv">{fieldLabel('ferienportale', 'aktiv')}</Label>
+        <Label htmlFor="aktiv">{labelFor('aktiv')}</Label>
         <div className="flex items-center gap-2 pt-1">
           <Checkbox
             id="aktiv"
             checked={!!fields.aktiv}
             onCheckedChange={(v) => setFields(f => ({ ...f, aktiv: !!v }))}
           />
-          <Label htmlFor="aktiv" className="font-normal">{fieldLabel('ferienportale', 'aktiv')}</Label>
+          <Label htmlFor="aktiv" className="font-normal">{labelFor('aktiv')}</Label>
         </div>
       </div>
     ),
   };
-  const orderedFields = applyFieldOrder(Object.keys(fieldBlocks), formEnhancements.fieldOrder);
+  // Fields this dialog never shows: the config's `hidden` and the fields the
+  // OVERVIEW changes with its own button (plan.dashboard.writes, how: button —
+  // a control, not a form value; S-3). A required field stays visible.
+  const DASHBOARD_BUTTON_FIELDS: string[] = [];
+  const ALWAYS_SHOWN: string[] = ['portalname'];
+  // the values the plan's create flow sets itself (fixed:…): preset on create and
+  // not asked — the dialog is the record's door, the flow's rule still holds (S-12)
+  const HIDDEN = new Set<string>([...(formEnhancements.hidden ?? []), ...DASHBOARD_BUTTON_FIELDS, ...(recordId ? [] : Object.keys(PLAN_CREATE_PRESETS))].filter(k => !ALWAYS_SHOWN.includes(k)));
+  const orderedFields = dropHidden(applyFieldOrder(Object.keys(fieldBlocks), formEnhancements.fieldOrder), HIDDEN);
   const orderedFieldsKey = orderedFields.map((it) => typeof it === 'string' ? it : it.row.join('+')).join(',');
 
   // Render-Modell für Computed-Felder:
@@ -609,7 +622,7 @@ export function FerienportaleDialog({ open, onClose, onSubmit, defaultValues, re
                 ${scanning
                   ? 'border-primary/40 bg-primary/5'
                   : scanSuccess
-                    ? 'border-green-500/40 bg-green-50/50 dark:bg-green-950/20'
+                    ? 'border-success/40 bg-success/5'
                     : dragOver
                       ? 'border-primary bg-primary/10 scale-[1.01]'
                       : 'border-muted-foreground/25 hover:border-primary/50 hover:bg-muted/50'
@@ -628,11 +641,11 @@ export function FerienportaleDialog({ open, onClose, onSubmit, defaultValues, re
                 </div>
               ) : scanSuccess ? (
                 <div className="flex flex-col items-center justify-center py-8 gap-3">
-                  <div className="h-14 w-14 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-                    <IconCircleCheck className="h-7 w-7 text-green-600 dark:text-green-400" />
+                  <div className="h-14 w-14 rounded-full bg-success/10 flex items-center justify-center">
+                    <IconCircleCheck className="h-7 w-7 text-success" />
                   </div>
                   <div className="text-center">
-                    <p className="text-sm font-medium text-green-700 dark:text-green-400">{t('scan_success')}</p>
+                    <p className="text-sm font-medium text-success">{t('scan_success')}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">{t('scan_success_sub')}</p>
                   </div>
                 </div>
@@ -749,7 +762,7 @@ export function FerienportaleDialog({ open, onClose, onSubmit, defaultValues, re
                 if (SYSTEM_ASSIGNED.includes(k) && !recordId) {
                   return (
                     <div key={k} className="space-y-1.5 min-w-0">
-                      <Label>{fieldLabel('ferienportale', k)}</Label>
+                      <Label>{labelFor(k)}</Label>
                       <p className="text-sm text-muted-foreground">{t('assigned_by_system')}</p>
                     </div>
                   );

@@ -1,5 +1,5 @@
 // AUTOMATICALLY GENERATED SERVICE
-import { APP_IDS, LOOKUP_OPTIONS, FIELD_TYPES } from '@/types/app';
+import { APP_IDS, LOOKUP_OPTIONS, FIELD_TYPES, geoForWire } from '@/types/app';
 import { ensureUploadableImage } from '@/lib/ai';
 import { REST_URL, restFetch } from '@/lib/origin';
 import { reportFailedWrite } from '@/lib/sentry';
@@ -94,6 +94,9 @@ export interface RecordQuery {
   /** Field projection (`field=` repeated). The record's `fields` then holds ONLY these keys. */
   fields?: string[];
   signal?: AbortSignal;
+  /** A read a display surface repeats (polling, a live board): a network failure
+ *  is no toast — the surface keeps its last state and says it is stale (S-9). */
+  silent?: boolean;
 }
 // URLSearchParams encodes spaces as `+` — the API accepts it (verified live
 // 2026-09-02: orderby=r.v_nachname+asc → 200, sorted; filter with + → 200).
@@ -359,6 +362,8 @@ export function cleanFieldsForApi(
       if ((ft.startsWith('lookup/')) && val === undefined) { clean[k] = null; continue; }
       // multiplelookup fields: undefined/null → [] (clear multi lookup)
       if ((ft.startsWith('multiplelookup/')) && (val === undefined || val === null)) { clean[k] = []; continue; }
+      // geo: the API refuses a point without `info`
+      if (ft === 'geo') { clean[k] = geoForWire(val); continue; }
       if (typeof val !== 'string' || !val) continue;
       if (ft === 'date/datetimeminute') clean[k] = val.slice(0, 16);
       else if (ft === 'date/date') clean[k] = val.slice(0, 10);
@@ -434,9 +439,18 @@ export async function getAppGroups(): Promise<AppGroupInfo[]> {
     })
     .sort((a, b) => b.createdat.localeCompare(a.createdat));
 
-  // Check which appgroups have a deployed dashboard via app params
+  // Check which appgroups have a deployed dashboard via app params. The
+  // namespaced klar.dashboard_url is readable for every member; members
+  // without app_edit get a 404 for la_page_header_additional_url.
+  const dashboardParam = async (appId: string) => {
+    try {
+      const p = await callApi('GET', `/apps/${appId}/params/klar.dashboard_url`, undefined, { silent: true });
+      if (p && typeof p.value === 'string' && p.value.length > 0) return p;
+    } catch { /* not written yet: fall back */ }
+    return callApi('GET', `/apps/${appId}/params/la_page_header_additional_url`, undefined, { silent: true });
+  };
   const paramChecks = await Promise.allSettled(
-    groups.map(g => callApi('GET', `/apps/${(g as any)._firstAppId}/params/la_page_header_additional_url`, undefined, { silent: true }))
+    groups.map(g => dashboardParam((g as any)._firstAppId))
   );
   paramChecks.forEach((result, i) => {
     if (result.status !== 'fulfilled' || !result.value) return;
@@ -464,7 +478,7 @@ export class LivingAppsService {
     return hydrateRecords(records, 'nutzer');
   }
   static async queryNutzer(q: RecordQuery = {}): Promise<Nutzer[]> {
-    const data = await callApi('GET', `/apps/${APP_IDS.NUTZER}/records${recordQueryString(q)}`, undefined, { signal: q.signal });
+    const data = await callApi('GET', `/apps/${APP_IDS.NUTZER}/records${recordQueryString(q)}`, undefined, { signal: q.signal, silent: q.silent });
     const records = Object.entries(data).map(([id, rec]: [string, any]) => ({
       record_id: id, ...rec,
       createdat: rec.created_at ?? '', updatedat: rec.updated_at ?? null,
@@ -489,7 +503,9 @@ export class LivingAppsService {
     return { ...data, record_id: data.id };
   }
   static async deleteNutzerEntry(id: string) {
-    return callApi('DELETE', `/apps/${APP_IDS.NUTZER}/records/${id}`);
+    const out = await callApi('DELETE', `/apps/${APP_IDS.NUTZER}/records/${id}`);
+    void import('@/lib/publicDoors').then(m => m.deleteDoorsAfterDelete('nutzer', id)).catch(() => {});
+    return out;
   }
 
   // --- FERIENPORTALE ---
@@ -502,7 +518,7 @@ export class LivingAppsService {
     return hydrateRecords(records, 'ferienportale');
   }
   static async queryFerienportale(q: RecordQuery = {}): Promise<Ferienportale[]> {
-    const data = await callApi('GET', `/apps/${APP_IDS.FERIENPORTALE}/records${recordQueryString(q)}`, undefined, { signal: q.signal });
+    const data = await callApi('GET', `/apps/${APP_IDS.FERIENPORTALE}/records${recordQueryString(q)}`, undefined, { signal: q.signal, silent: q.silent });
     const records = Object.entries(data).map(([id, rec]: [string, any]) => ({
       record_id: id, ...rec,
       createdat: rec.created_at ?? '', updatedat: rec.updated_at ?? null,
@@ -527,7 +543,9 @@ export class LivingAppsService {
     return { ...data, record_id: data.id };
   }
   static async deleteFerienportaleEntry(id: string) {
-    return callApi('DELETE', `/apps/${APP_IDS.FERIENPORTALE}/records/${id}`);
+    const out = await callApi('DELETE', `/apps/${APP_IDS.FERIENPORTALE}/records/${id}`);
+    void import('@/lib/publicDoors').then(m => m.deleteDoorsAfterDelete('ferienportale', id)).catch(() => {});
+    return out;
   }
 
   // --- SUCHANFRAGEN ---
@@ -540,7 +558,7 @@ export class LivingAppsService {
     return hydrateRecords(records, 'suchanfragen');
   }
   static async querySuchanfragen(q: RecordQuery = {}): Promise<Suchanfragen[]> {
-    const data = await callApi('GET', `/apps/${APP_IDS.SUCHANFRAGEN}/records${recordQueryString(q)}`, undefined, { signal: q.signal });
+    const data = await callApi('GET', `/apps/${APP_IDS.SUCHANFRAGEN}/records${recordQueryString(q)}`, undefined, { signal: q.signal, silent: q.silent });
     const records = Object.entries(data).map(([id, rec]: [string, any]) => ({
       record_id: id, ...rec,
       createdat: rec.created_at ?? '', updatedat: rec.updated_at ?? null,
@@ -565,7 +583,9 @@ export class LivingAppsService {
     return { ...data, record_id: data.id };
   }
   static async deleteSuchanfragenEntry(id: string) {
-    return callApi('DELETE', `/apps/${APP_IDS.SUCHANFRAGEN}/records/${id}`);
+    const out = await callApi('DELETE', `/apps/${APP_IDS.SUCHANFRAGEN}/records/${id}`);
+    void import('@/lib/publicDoors').then(m => m.deleteDoorsAfterDelete('suchanfragen', id)).catch(() => {});
+    return out;
   }
 
   // --- FERIENANGEBOTE ---
@@ -578,7 +598,7 @@ export class LivingAppsService {
     return hydrateRecords(records, 'ferienangebote');
   }
   static async queryFerienangebote(q: RecordQuery = {}): Promise<Ferienangebote[]> {
-    const data = await callApi('GET', `/apps/${APP_IDS.FERIENANGEBOTE}/records${recordQueryString(q)}`, undefined, { signal: q.signal });
+    const data = await callApi('GET', `/apps/${APP_IDS.FERIENANGEBOTE}/records${recordQueryString(q)}`, undefined, { signal: q.signal, silent: q.silent });
     const records = Object.entries(data).map(([id, rec]: [string, any]) => ({
       record_id: id, ...rec,
       createdat: rec.created_at ?? '', updatedat: rec.updated_at ?? null,
@@ -603,7 +623,9 @@ export class LivingAppsService {
     return { ...data, record_id: data.id };
   }
   static async deleteFerienangeboteEntry(id: string) {
-    return callApi('DELETE', `/apps/${APP_IDS.FERIENANGEBOTE}/records/${id}`);
+    const out = await callApi('DELETE', `/apps/${APP_IDS.FERIENANGEBOTE}/records/${id}`);
+    void import('@/lib/publicDoors').then(m => m.deleteDoorsAfterDelete('ferienangebote', id)).catch(() => {});
+    return out;
   }
 
   // --- FAVORITEN ---
@@ -616,7 +638,7 @@ export class LivingAppsService {
     return hydrateRecords(records, 'favoriten');
   }
   static async queryFavoriten(q: RecordQuery = {}): Promise<Favoriten[]> {
-    const data = await callApi('GET', `/apps/${APP_IDS.FAVORITEN}/records${recordQueryString(q)}`, undefined, { signal: q.signal });
+    const data = await callApi('GET', `/apps/${APP_IDS.FAVORITEN}/records${recordQueryString(q)}`, undefined, { signal: q.signal, silent: q.silent });
     const records = Object.entries(data).map(([id, rec]: [string, any]) => ({
       record_id: id, ...rec,
       createdat: rec.created_at ?? '', updatedat: rec.updated_at ?? null,
@@ -641,7 +663,9 @@ export class LivingAppsService {
     return { ...data, record_id: data.id };
   }
   static async deleteFavoritenEntry(id: string) {
-    return callApi('DELETE', `/apps/${APP_IDS.FAVORITEN}/records/${id}`);
+    const out = await callApi('DELETE', `/apps/${APP_IDS.FAVORITEN}/records/${id}`);
+    void import('@/lib/publicDoors').then(m => m.deleteDoorsAfterDelete('favoriten', id)).catch(() => {});
+    return out;
   }
 
 }

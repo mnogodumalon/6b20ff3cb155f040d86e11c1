@@ -7,6 +7,7 @@ import {
 import { t, appLabel, fieldLabel } from '@/i18n';
 import { SatelliteSection } from '@/components/SatelliteSection';
 import { usePermissions } from '@/lib/permissions';
+import { displayNameOf } from '@/lib/journey/rules';
 
 export interface SuchanfragenDetailsProps {
   /** Der Record — enriched oder roh; alle Felder werden hier gerendert. */
@@ -63,13 +64,13 @@ export function SuchanfragenDetails({
       <RecordSection title={t('relations')} cols={2}>
         <RecordRelation
           label={fieldLabel('suchanfragen', 'nutzer')}
-          name={nutzerTarget?.fields.vorname ?? '—'}
+          name={nutzerTarget ? (displayNameOf('nutzer', nutzerTarget.fields as Record<string, unknown>) || '—') : '—'}
           meta={[nutzerTarget?.fields.email].filter(Boolean).join(' · ') || undefined}
           onClick={nutzerTarget && onOpenNutzer ? () => onOpenNutzer!(nutzerTarget!) : undefined}
         />
         <RecordRelation
           label={fieldLabel('suchanfragen', 'portal')}
-          name={portalTarget?.fields.portalname ?? '—'}
+          name={portalTarget ? (displayNameOf('ferienportale', portalTarget.fields as Record<string, unknown>) || '—') : '—'}
           meta={undefined}
           onClick={portalTarget && onOpenFerienportale ? () => onOpenFerienportale!(portalTarget!) : undefined}
         />
@@ -78,7 +79,7 @@ export function SuchanfragenDetails({
       <SatelliteSection
         title={appLabel('ferienangebote')}
         items={ferienangeboteList.filter(r => extractRecordId(r.fields.suchanfrage) === record.record_id)}
-        map={r => ({ name: r.fields.titel ?? appLabel('ferienangebote'), meta: undefined })}
+        map={r => ({ name: displayNameOf('ferienangebote', r.fields as Record<string, unknown>) || appLabel('ferienangebote'), meta: undefined })}
         onOpen={onOpenFerienangebote}
         onAdd={onAddFerienangebote}
         getKey={r => r.record_id}

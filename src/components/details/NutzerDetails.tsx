@@ -7,6 +7,7 @@ import {
 import { t, appLabel, fieldLabel } from '@/i18n';
 import { SatelliteSection } from '@/components/SatelliteSection';
 import { usePermissions } from '@/lib/permissions';
+import { displayNameOf, displayPart } from '@/lib/journey/rules';
 
 export interface NutzerDetailsProps {
   /** Der Record — enriched oder roh; alle Felder werden hier gerendert. */
@@ -47,7 +48,7 @@ export function NutzerDetails({
       <SatelliteSection
         title={appLabel('suchanfragen')}
         items={suchanfragenList.filter(r => extractRecordId(r.fields.nutzer) === record.record_id)}
-        map={r => ({ name: r.fields.alter_personen ?? appLabel('suchanfragen'), meta: r.fields.zeitraum_von })}
+        map={r => ({ name: displayNameOf('suchanfragen', r.fields as Record<string, unknown>) || appLabel('suchanfragen'), meta: displayPart(r.fields.zeitraum_von) })}
         onOpen={onOpenSuchanfragen}
         onAdd={onAddSuchanfragen}
         getKey={r => r.record_id}
@@ -56,7 +57,7 @@ export function NutzerDetails({
       <SatelliteSection
         title={appLabel('favoriten')}
         items={favoritenList.filter(r => extractRecordId(r.fields.nutzer) === record.record_id)}
-        map={r => ({ name: appLabel('favoriten'), meta: r.fields.versanddatum })}
+        map={r => ({ name: displayNameOf('favoriten', r.fields as Record<string, unknown>) || appLabel('favoriten'), meta: displayPart(r.fields.versanddatum) })}
         onOpen={onOpenFavoriten}
         onAdd={onAddFavoriten}
         getKey={r => r.record_id}

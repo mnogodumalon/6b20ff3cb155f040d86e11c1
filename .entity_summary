@@ -52,15 +52,15 @@ There is NO `@/config/appIds`, no `@/config/lookupOptions` and no
 createRecordUrl from the service. Note the lowercase `l` in the service path.
 
 - Nutzer (nutzer): vorname!^[string/text], nachname!^[string/text], email!^[string/email] "E-Mail-Adresse"
-  ≡ 3 records at build time
+  ≡ 1 records at build time
   ⚙ getNutzer() · getNutzerEntry(id) · createNutzerEntry(fields) · updateNutzerEntry(id, fields) · deleteNutzerEntry(id) · queryNutzer({ filter, orderby, limit, offset, fields }) · countNutzer(filter?)
 - Ferienportale (ferienportale): portalname!^[string/text] "Name des Portals", webadresse^[string/url], portaltyp^[lookup/select: buchungsportal|metasuchmaschine|reiseveranstalter|privatunterkuenfte|online_reisebuero], anbindung^[lookup/radio: api=Schnittstelle (API)|web_scraping|mcp=MCP-Protokoll] "Art der Anbindung", aktiv^[bool] "Portal aktiv"
-  ≡ 3 records at build time
+  ≡ 15 records at build time
   · webadresse: An URL value according to RFC 3986 (or `null`/`None`).
   ◈ portaltyp → choice (5 options, ChoiceGroup) · anbindung → choice (3 options, ChoiceGroup)
   ⚙ getFerienportale() · getFerienportaleEntry(id) · createFerienportaleEntry(fields) · updateFerienportaleEntry(id, fields) · deleteFerienportaleEntry(id) · queryFerienportale({ filter, orderby, limit, offset, fields }) · countFerienportale(filter?)
 - Suchanfragen (suchanfragen): nutzer!^[applookup/select], suchart!^[lookup/radio: portalsuche=Suche über ein Ferienportal|freie_suche=Freie Internetsuche], portal^[applookup/select] "Ferienportal", zeitraum_von^[date/date] "Reisezeitraum von", zeitraum_bis^[date/date] "Reisezeitraum bis", reisetage[number] "Anzahl der Reisetage vor Ort", budget[number] "Budget in Euro", anzahl_personen![number] "Anzahl der Personen", alter_personen[string/text] "Alter der Personen", region[string/text], subregion[string/text], ferienart[lookup/select: camping|ferienwohnung|hotel], ausstattung[multiplelookup/checkbox: pool|am_meer|spa|liftanlagen=Liftanlagen in der Nähe|wlan] "Gewünschte Ausstattung", suchstatus[lookup/select: offen|treffer=Treffer gefunden|keine_treffer], fehlermeldung[string/textarea] "Meldung bei fehlenden Treffern"
-  ≡ 3 records at build time
+  ≡ 1 records at build time
   · ausstattung: Arbitrary number of selected options out of multiple available ones. The available options are defined in the `lookup_data` attribute of this control. The field value will be a list of keys from this `lookup_data` attribute. Displayed as multiple checkbox fields in HTML pages.
   ◈ zeitraum_von+zeitraum_bis → range candidate — YOU decide in .intents-staging/occupancy.json whether it is a stay, which applookup is the booked resource, which status keys do not occupy (AvailabilityRangePicker, form.range; blocked = occupancyFor()) · suchart → choice (2 options, ChoiceGroup) · ferienart → choice (3 options, ChoiceGroup) · suchstatus → choice (3 options, ChoiceGroup) · nutzer → record (nutzer, EntitySelectStep) · portal → record (ferienportale, EntitySelectStep)
   ⚙ getSuchanfragen() · getSuchanfragenEntry(id) · createSuchanfragenEntry(fields) · updateSuchanfragenEntry(id, fields) · deleteSuchanfragenEntry(id) · querySuchanfragen({ filter, orderby, limit, offset, fields }) · countSuchanfragen(filter?)
@@ -68,7 +68,7 @@ createRecordUrl from the service. Note the lowercase `l` in the service path.
   → nutzer links to app_id 6b20ff1f4dfe542378e9f84a
   → portal links to app_id 6b20ff24455cb7ccbecf78f2
 - Ferienangebote (ferienangebote): suchanfrage!^[applookup/select], portal^[applookup/select], titel!^[string/text], gesamtpreis^[number] "Gesamtpreis in Euro", preis_pro_person^[number] "Preis pro Person in Euro", angebotslink![string/url] "Link zum Angebot", bewertung[number] "Bewertung in Sternen", bild[file] "Bild der Unterkunft", standort[string/text], unterkunftstyp[lookup/select: camping|ferienwohnung|ferienhaus|hotel], ausstattung[multiplelookup/checkbox: pool|am_meer|spa|liftanlagen=Liftanlagen in der Nähe|wlan] "Ausstattungsmerkmale", beschreibung[string/textarea], rang[number] "Rang in der Bewertung (1 bis 20)"
-  ≡ 3 records at build time
+  ≡ 0 records at build time
   · angebotslink: An URL value according to RFC 3986 (or `null`/`None`).
   · ausstattung: Arbitrary number of selected options out of multiple available ones. The available options are defined in the `lookup_data` attribute of this control. The field value will be a list of keys from this `lookup_data` attribute. Displayed as multiple checkbox fields in HTML pages.
   ◈ unterkunftstyp → choice (4 options, ChoiceGroup) · suchanfrage → record (suchanfragen, EntitySelectStep) · portal → record (ferienportale, EntitySelectStep)
@@ -77,7 +77,7 @@ createRecordUrl from the service. Note the lowercase `l` in the service path.
   → suchanfrage links to app_id 6b20ff259a361277b0d6403c
   → portal links to app_id 6b20ff24455cb7ccbecf78f2
 - Favoriten (favoriten): nutzer!^[applookup/select], angebot!^[applookup/select] "Ferienangebot", notiz^[string/textarea], versandstatus^[lookup/radio: nicht_versendet=Noch nicht versendet|versendet=Per E-Mail versendet], versanddatum^[date/datetimeminute]
-  ≡ 3 records at build time
+  ≡ 0 records at build time
   · versanddatum: A specific moment in time consisting of year, month, day, hour and minute (or `null`/`None`) The field value will be a string in the format `<YYYY>-<MM>-<DD>T<HH>:<MM>` (or `null`/`None`). For example: `2000-02-29T11:30`. For `POST`/`PUT`/`PATCH` requests the REST API uses a liberal parsing approach so that strings like `2026`, `February 29, 2000 12:34 MEST`, `letztes Jahr` etc. will be accepted as value datetime values. However this runs the risk of parsing ambiguous values incorrectly. To ensure reliable parsing it is best to use the canonical format specified above.
   ◈ versandstatus → choice (2 options, ChoiceGroup) · nutzer → record (nutzer, EntitySelectStep) · angebot → record (ferienangebote, EntitySelectStep)
   ⚙ getFavoriten() · getFavoritenEntry(id) · createFavoritenEntry(fields) · updateFavoritenEntry(id, fields) · deleteFavoritenEntry(id) · queryFavoriten({ filter, orderby, limit, offset, fields }) · countFavoriten(filter?)

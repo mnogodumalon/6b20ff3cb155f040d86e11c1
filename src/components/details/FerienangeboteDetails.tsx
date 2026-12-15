@@ -8,6 +8,7 @@ import { t, appLabel, fieldLabel } from '@/i18n';
 import { MediaThumbnail } from '@/components/widgets/MediaViewer';
 import { SatelliteSection } from '@/components/SatelliteSection';
 import { usePermissions } from '@/lib/permissions';
+import { displayNameOf, displayPart } from '@/lib/journey/rules';
 
 export interface FerienangeboteDetailsProps {
   /** Der Record — enriched oder roh; alle Felder werden hier gerendert. */
@@ -66,13 +67,13 @@ export function FerienangeboteDetails({
       <RecordSection title={t('relations')} cols={2}>
         <RecordRelation
           label={fieldLabel('ferienangebote', 'suchanfrage')}
-          name={suchanfrageTarget?.fields.alter_personen ?? '—'}
+          name={suchanfrageTarget ? (displayNameOf('suchanfragen', suchanfrageTarget.fields as Record<string, unknown>) || '—') : '—'}
           meta={[suchanfrageTarget?.fields.region, suchanfrageTarget?.fields.subregion].filter(Boolean).join(' · ') || undefined}
           onClick={suchanfrageTarget && onOpenSuchanfragen ? () => onOpenSuchanfragen!(suchanfrageTarget!) : undefined}
         />
         <RecordRelation
           label={fieldLabel('ferienangebote', 'portal')}
-          name={portalTarget?.fields.portalname ?? '—'}
+          name={portalTarget ? (displayNameOf('ferienportale', portalTarget.fields as Record<string, unknown>) || '—') : '—'}
           meta={undefined}
           onClick={portalTarget && onOpenFerienportale ? () => onOpenFerienportale!(portalTarget!) : undefined}
         />
@@ -81,7 +82,7 @@ export function FerienangeboteDetails({
       <SatelliteSection
         title={appLabel('favoriten')}
         items={favoritenList.filter(r => extractRecordId(r.fields.angebot) === record.record_id)}
-        map={r => ({ name: appLabel('favoriten'), meta: r.fields.versanddatum })}
+        map={r => ({ name: displayNameOf('favoriten', r.fields as Record<string, unknown>) || appLabel('favoriten'), meta: displayPart(r.fields.versanddatum) })}
         onOpen={onOpenFavoriten}
         onAdd={onAddFavoriten}
         getKey={r => r.record_id}

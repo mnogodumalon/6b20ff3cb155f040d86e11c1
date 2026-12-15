@@ -7,6 +7,7 @@ import {
 import { t, appLabel, fieldLabel } from '@/i18n';
 import { SatelliteSection } from '@/components/SatelliteSection';
 import { usePermissions } from '@/lib/permissions';
+import { displayNameOf, displayPart } from '@/lib/journey/rules';
 
 export interface FerienportaleDetailsProps {
   /** Der Record — enriched oder roh; alle Felder werden hier gerendert. */
@@ -49,7 +50,7 @@ export function FerienportaleDetails({
       <SatelliteSection
         title={appLabel('suchanfragen')}
         items={suchanfragenList.filter(r => extractRecordId(r.fields.portal) === record.record_id)}
-        map={r => ({ name: r.fields.alter_personen ?? appLabel('suchanfragen'), meta: r.fields.zeitraum_von })}
+        map={r => ({ name: displayNameOf('suchanfragen', r.fields as Record<string, unknown>) || appLabel('suchanfragen'), meta: displayPart(r.fields.zeitraum_von) })}
         onOpen={onOpenSuchanfragen}
         onAdd={onAddSuchanfragen}
         getKey={r => r.record_id}
@@ -58,7 +59,7 @@ export function FerienportaleDetails({
       <SatelliteSection
         title={appLabel('ferienangebote')}
         items={ferienangeboteList.filter(r => extractRecordId(r.fields.portal) === record.record_id)}
-        map={r => ({ name: r.fields.titel ?? appLabel('ferienangebote'), meta: undefined })}
+        map={r => ({ name: displayNameOf('ferienangebote', r.fields as Record<string, unknown>) || appLabel('ferienangebote'), meta: undefined })}
         onOpen={onOpenFerienangebote}
         onAdd={onAddFerienangebote}
         getKey={r => r.record_id}

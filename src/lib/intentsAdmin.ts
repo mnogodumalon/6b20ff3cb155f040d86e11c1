@@ -2,6 +2,7 @@
 // The rows have the public catalog's shape (PolicyCatalog), so FieldPolicyEditor
 // renders both; `flow` names the flow, `legacy` marks a page without bindings.
 import type { PolicyCatalog, PagePolicy } from '@/lib/publicPagesAdmin';
+import { notifyDataChanged } from '@/lib/pageJobs';
 
 const APPGROUP_ID = '6b20ff3cb155f040d86e11c1';
 const BASE = '/claude/intents';
@@ -39,5 +40,7 @@ export async function updateIntentPolicy(slug: string, policy: PagePolicy): Prom
     body: JSON.stringify({ fields: policy.fields || {} }),
   });
   if (!res.ok) throw new Error(await readError(res));
-  return res.json();
+  const catalog = await res.json();
+  notifyDataChanged();
+  return catalog;
 }

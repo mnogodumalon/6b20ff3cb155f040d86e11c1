@@ -43,10 +43,10 @@ export interface IntentLink {
 
 export const INTENTS: IntentLink[] = [
   // <custom:intents>
-  { path: '/intents/suchanfrage-erfassen', label: { de: 'Suchanfrage erfassen', en: 'Create search request' }, icon: IconSearch, description: 'Eine neue Urlaubssuche mit Nutzer, Suchart, Reisezeitraum, Personen, Budget, Region, Ferienart und Ausstattung anlegen.' },
-  { path: '/intents/angebote-erfassen', label: { de: 'Angebote zur Suche erfassen', en: 'Add offers to a search' }, icon: IconListDetails, description: 'Zu einer offenen Suchanfrage mehrere gefundene Ferienangebote mit Preis, Bewertung und Rang speichern und den Suchstatus setzen.' },
-  { path: '/intents/favorit-merken', label: { de: 'Angebot als Favorit merken', en: 'Save offer as favorite' }, icon: IconHeart, description: 'Ein Ferienangebot für einen Nutzer mit Notiz als Favorit speichern.' },
-  { path: '/intents/favoriten-versenden', label: { de: 'Favoriten per E-Mail versenden', en: 'Send favorites by email' }, icon: IconMailForward, description: 'Noch nicht versendete Favoriten auswählen und per E-Mail an das eigene Konto senden; Versandstatus und Datum werden gesetzt.' },
+  { path: '/intents/suchanfrage-erfassen', label: { de: 'Suchanfrage erfassen', en: 'Create search request' }, icon: IconSearch, description: { de: 'Eine neue Urlaubssuche mit Nutzer, Suchart, Reisezeitraum, Personen, Budget, Region, Ferienart und Ausstattung anlegen.', en: 'Create a new vacation search with user, search type, travel period, number of people, budget, region, vacation type, and amenities.' } },
+  { path: '/intents/angebote-erfassen', label: { de: 'Angebote zur Suche erfassen', en: 'Add offers to a search' }, icon: IconListDetails, description: { de: 'Zu einer offenen Suchanfrage mehrere gefundene Ferienangebote mit Preis, Bewertung und Rang speichern und den Suchstatus setzen.', en: 'For an open search request, save multiple vacation offers found with price, rating, and rank, and set the search status.' } },
+  { path: '/intents/favorit-merken', label: { de: 'Angebot als Favorit merken', en: 'Save offer as favorite' }, icon: IconHeart, description: { de: 'Ein Ferienangebot für einen Nutzer mit Notiz als Favorit speichern.', en: 'Save a vacation offer as a favorite for a user, with a note.' } },
+  { path: '/intents/favoriten-versenden', label: { de: 'Favoriten per E-Mail versenden', en: 'Send favorites by email' }, icon: IconMailForward, description: { de: 'Noch nicht versendete Favoriten auswählen und per E-Mail an das eigene Konto senden; Versandstatus und Datum werden gesetzt.', en: 'Select favorites not yet sent and email them to your own account; send status and date are set.' } },
   // </custom:intents>
 ];
 
@@ -66,5 +66,5 @@ export const INTENTS_PENDING = false;
  * pulsing "werden erstellt …" in every deployed Phase-1 bundle forever — no
  * code path redeploys Phase 1 without the flag (live 03.09.2026).
  */
-export const INTENTS_PENDING_SINCE: string | null = '2026-12-15T08:51:03+00:00';
+export const INTENTS_PENDING_SINCE: string | null = null;
 export const PENDING_MAX_MINUTES = 30;

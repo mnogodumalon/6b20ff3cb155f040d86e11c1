@@ -73,6 +73,8 @@ import { t, appLabel } from '@/i18n';
 import { undoToast } from '@/lib/polish';
 import { usePermissions } from '@/lib/permissions';
 import { toast } from 'sonner';
+import { syncDoorsAfterWrite } from '@/lib/publicDoors';
+import { displayNameOf, displayPart } from '@/lib/journey/rules';
 import { formatDate } from '@/lib/formatters';
 
 // The overlay union — one branch per entity, `record` typed the way the data
@@ -90,7 +92,8 @@ export type EntityCrudData = ReturnType<typeof useDashboardData>;
 
 export interface EntityCrudOptions {
   /** Per-type overlay footer — the record's next workflow step. */
-  footer?: (top: OverlayItem) => ReactNode | { label: ReactNode; onClick: () => void } | undefined;
+  /** The action may return a sentence — the reason the step was NOT taken; the overlay shows it under the button. */
+  footer?: (top: OverlayItem) => ReactNode | { label: ReactNode; onClick: () => void | string | Promise<void | string> } | undefined;
   placement?: 'side' | 'center';
   size?: 'sm' | 'md' | 'lg' | 'xl';
 }
@@ -158,9 +161,13 @@ export function useEntityCrud(data: EntityCrudData, options?: EntityCrudOptions)
         data.setNutzer(list => list.map(r => (r.record_id === prev.record_id ? prev : r)));
         try { await LivingAppsService.updateNutzerEntry(prev.record_id, prev.fields); } catch { data.fetchAll(); }
       });
+      void syncDoorsAfterWrite('nutzer', editing.record_id, fields as Record<string, unknown>);
     } else {
-      await LivingAppsService.createNutzerEntry(fields);
+      const made = await LivingAppsService.createNutzerEntry(fields);
       undoToast(`${appLabel('nutzer')} — ${t('crud_created')}`);
+      // EF-51: a new parent record gets its pair of doors right away (the record's own link)
+      const madeId = (made as { id?: string; record_id?: string } | undefined)?.id ?? (made as { record_id?: string } | undefined)?.record_id;
+      if (madeId) void syncDoorsAfterWrite('nutzer', madeId, fields as Record<string, unknown>).then(r => { if (!r.ok) toast.error(r.message ? `${t('door_failed')}: ${r.message}` : t('door_failed_later')); });
       data.fetchAll();
     }
   }
@@ -185,9 +192,13 @@ export function useEntityCrud(data: EntityCrudData, options?: EntityCrudOptions)
         data.setFerienportale(list => list.map(r => (r.record_id === prev.record_id ? prev : r)));
         try { await LivingAppsService.updateFerienportaleEntry(prev.record_id, prev.fields); } catch { data.fetchAll(); }
       });
+      void syncDoorsAfterWrite('ferienportale', editing.record_id, fields as Record<string, unknown>);
     } else {
-      await LivingAppsService.createFerienportaleEntry(fields);
+      const made = await LivingAppsService.createFerienportaleEntry(fields);
       undoToast(`${appLabel('ferienportale')} — ${t('crud_created')}`);
+      // EF-51: a new parent record gets its pair of doors right away (the record's own link)
+      const madeId = (made as { id?: string; record_id?: string } | undefined)?.id ?? (made as { record_id?: string } | undefined)?.record_id;
+      if (madeId) void syncDoorsAfterWrite('ferienportale', madeId, fields as Record<string, unknown>).then(r => { if (!r.ok) toast.error(r.message ? `${t('door_failed')}: ${r.message}` : t('door_failed_later')); });
       data.fetchAll();
     }
   }
@@ -214,9 +225,13 @@ export function useEntityCrud(data: EntityCrudData, options?: EntityCrudOptions)
         data.setSuchanfragen(list => list.map(r => (r.record_id === prev.record_id ? prev : r)));
         try { await LivingAppsService.updateSuchanfragenEntry(prev.record_id, prev.fields); } catch { data.fetchAll(); }
       });
+      void syncDoorsAfterWrite('suchanfragen', editing.record_id, fields as Record<string, unknown>);
     } else {
-      await LivingAppsService.createSuchanfragenEntry(fields);
+      const made = await LivingAppsService.createSuchanfragenEntry(fields);
       undoToast(`${appLabel('suchanfragen')} — ${t('crud_created')}`);
+      // EF-51: a new parent record gets its pair of doors right away (the record's own link)
+      const madeId = (made as { id?: string; record_id?: string } | undefined)?.id ?? (made as { record_id?: string } | undefined)?.record_id;
+      if (madeId) void syncDoorsAfterWrite('suchanfragen', madeId, fields as Record<string, unknown>).then(r => { if (!r.ok) toast.error(r.message ? `${t('door_failed')}: ${r.message}` : t('door_failed_later')); });
       data.fetchAll();
     }
   }
@@ -243,9 +258,13 @@ export function useEntityCrud(data: EntityCrudData, options?: EntityCrudOptions)
         data.setFerienangebote(list => list.map(r => (r.record_id === prev.record_id ? prev : r)));
         try { await LivingAppsService.updateFerienangeboteEntry(prev.record_id, prev.fields); } catch { data.fetchAll(); }
       });
+      void syncDoorsAfterWrite('ferienangebote', editing.record_id, fields as Record<string, unknown>);
     } else {
-      await LivingAppsService.createFerienangeboteEntry(fields);
+      const made = await LivingAppsService.createFerienangeboteEntry(fields);
       undoToast(`${appLabel('ferienangebote')} — ${t('crud_created')}`);
+      // EF-51: a new parent record gets its pair of doors right away (the record's own link)
+      const madeId = (made as { id?: string; record_id?: string } | undefined)?.id ?? (made as { record_id?: string } | undefined)?.record_id;
+      if (madeId) void syncDoorsAfterWrite('ferienangebote', madeId, fields as Record<string, unknown>).then(r => { if (!r.ok) toast.error(r.message ? `${t('door_failed')}: ${r.message}` : t('door_failed_later')); });
       data.fetchAll();
     }
   }
@@ -272,9 +291,13 @@ export function useEntityCrud(data: EntityCrudData, options?: EntityCrudOptions)
         data.setFavoriten(list => list.map(r => (r.record_id === prev.record_id ? prev : r)));
         try { await LivingAppsService.updateFavoritenEntry(prev.record_id, prev.fields); } catch { data.fetchAll(); }
       });
+      void syncDoorsAfterWrite('favoriten', editing.record_id, fields as Record<string, unknown>);
     } else {
-      await LivingAppsService.createFavoritenEntry(fields);
+      const made = await LivingAppsService.createFavoritenEntry(fields);
       undoToast(`${appLabel('favoriten')} — ${t('crud_created')}`);
+      // EF-51: a new parent record gets its pair of doors right away (the record's own link)
+      const madeId = (made as { id?: string; record_id?: string } | undefined)?.id ?? (made as { record_id?: string } | undefined)?.record_id;
+      if (madeId) void syncDoorsAfterWrite('favoriten', madeId, fields as Record<string, unknown>).then(r => { if (!r.ok) toast.error(r.message ? `${t('door_failed')}: ${r.message}` : t('door_failed_later')); });
       data.fetchAll();
     }
   }
@@ -341,7 +364,7 @@ export function useEntityCrud(data: EntityCrudData, options?: EntityCrudOptions)
           if (top.type === 'nutzer') {
             return (
               <>
-                <RecordHeader title={top.record.fields.vorname ?? appLabel('nutzer')} subtitle={undefined} />
+                <RecordHeader title={displayNameOf('nutzer', top.record.fields as Record<string, unknown>) || appLabel('nutzer')} subtitle={undefined} />
                 <NutzerDetails
                   record={top.record}
                   suchanfragenList={data.suchanfragen}
@@ -357,7 +380,7 @@ export function useEntityCrud(data: EntityCrudData, options?: EntityCrudOptions)
           if (top.type === 'ferienportale') {
             return (
               <>
-                <RecordHeader title={top.record.fields.portalname ?? appLabel('ferienportale')} subtitle={undefined} />
+                <RecordHeader title={displayNameOf('ferienportale', top.record.fields as Record<string, unknown>) || appLabel('ferienportale')} subtitle={undefined} />
                 <FerienportaleDetails
                   record={top.record}
                   suchanfragenList={data.suchanfragen}
@@ -373,7 +396,7 @@ export function useEntityCrud(data: EntityCrudData, options?: EntityCrudOptions)
           if (top.type === 'suchanfragen') {
             return (
               <>
-                <RecordHeader title={top.record.fields.alter_personen ?? appLabel('suchanfragen')} subtitle={top.record.fields.zeitraum_von ? formatDate(top.record.fields.zeitraum_von) : undefined} />
+                <RecordHeader title={displayNameOf('suchanfragen', top.record.fields as Record<string, unknown>) || appLabel('suchanfragen')} subtitle={top.record.fields.zeitraum_von ? formatDate(top.record.fields.zeitraum_von) : undefined} />
                 <SuchanfragenDetails
                   record={top.record}
                   nutzerList={data.nutzer}
@@ -390,7 +413,7 @@ export function useEntityCrud(data: EntityCrudData, options?: EntityCrudOptions)
           if (top.type === 'ferienangebote') {
             return (
               <>
-                <RecordHeader title={top.record.fields.titel ?? appLabel('ferienangebote')} subtitle={undefined} />
+                <RecordHeader title={displayNameOf('ferienangebote', top.record.fields as Record<string, unknown>) || appLabel('ferienangebote')} subtitle={undefined} />
                 <FerienangeboteDetails
                   record={top.record}
                   suchanfragenList={data.suchanfragen}
@@ -407,7 +430,7 @@ export function useEntityCrud(data: EntityCrudData, options?: EntityCrudOptions)
           if (top.type === 'favoriten') {
             return (
               <>
-                <RecordHeader title={appLabel('favoriten')} subtitle={top.record.fields.versanddatum ? formatDate(top.record.fields.versanddatum) : undefined} />
+                <RecordHeader title={displayNameOf('favoriten', top.record.fields as Record<string, unknown>) || appLabel('favoriten')} subtitle={top.record.fields.versanddatum ? formatDate(top.record.fields.versanddatum) : undefined} />
                 <FavoritenDetails
                   record={top.record}
                   nutzerList={data.nutzer}

@@ -30,7 +30,7 @@ export interface MessageFields {
   "nutzer": "vorname" | "nachname" | "email";
   "ferienportale": "portalname" | "webadresse" | "portaltyp" | "anbindung" | "aktiv";
   "suchanfragen": "nutzer" | "suchart" | "portal" | "zeitraum_von" | "zeitraum_bis" | "reisetage" | "budget" | "anzahl_personen" | "alter_personen" | "region" | "subregion" | "ferienart" | "ausstattung" | "suchstatus" | "fehlermeldung";
-  "ferienangebote": "suchanfrage" | "portal" | "titel" | "gesamtpreis" | "preis_pro_person" | "angebotslink" | "bewertung" | "standort" | "unterkunftstyp" | "ausstattung" | "beschreibung" | "rang";
+  "ferienangebote": "suchanfrage" | "portal" | "titel" | "gesamtpreis" | "preis_pro_person" | "angebotslink" | "bewertung" | "bild" | "standort" | "unterkunftstyp" | "ausstattung" | "beschreibung" | "rang";
   "favoriten": "nutzer" | "angebot" | "notiz" | "versandstatus" | "versanddatum";
 }
 export type MessageFieldKey<E extends EntityKey> = E extends keyof MessageFields ? MessageFields[E] : never;

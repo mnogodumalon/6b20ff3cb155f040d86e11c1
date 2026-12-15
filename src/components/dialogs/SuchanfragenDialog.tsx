@@ -15,7 +15,7 @@
  *  ✓ useState<SuchanfragenDialogDefaults | undefined>(undefined)
  */
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import type { Suchanfragen, Nutzer, Ferienportale, LookupValue } from '@/types/app';
+import type { Suchanfragen, Nutzer, Ferienportale, LookupValue, CreateSuchanfragen } from '@/types/app';
 import { APP_IDS, LOOKUP_OPTIONS } from '@/types/app';
 import { extractRecordId, createRecordUrl, cleanFieldsForApi, getUserProfile, LivingAppsService } from '@/services/livingAppsService';
 import {
@@ -26,10 +26,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { ComputedContext } from '@/config/form-enhancements/types';
-import { applyFieldOrder, flattenFieldOrder, applyDefaults, evalComputed, numberInputProps, clampNumberValue, classifyComputed, extractApplookupRefs, mergeApplookupRefs, resolveApplookupRef } from '@/config/form-enhancements/types';
+import { applyFieldOrder, flattenFieldOrder, applyDefaults, evalComputed, numberInputProps, clampNumberValue, classifyComputed, extractApplookupRefs, mergeApplookupRefs, resolveApplookupRef, dialogLabel, dropHidden } from '@/config/form-enhancements/types';
 import { formEnhancements, computedDeps, computedApplookupRefs } from '@/config/form-enhancements/Suchanfragen';
 import { AttachmentsSection } from '@/components/AttachmentsSection';
 import { requiredMessage } from '@/lib/journey/messages';
+import { displayNameOf } from '@/lib/journey/rules';
 import { t, appLabel, fieldLabel, lookupLabel, localeTag, CURRENCY } from '@/i18n';
 import { Textarea } from '@/components/ui/textarea';
 import { Combobox } from '@/components/Combobox';
@@ -147,6 +148,7 @@ export function SuchanfragenDialog({ open, onClose, onSubmit, defaultValues, rec
   }
   // Fields the plan assigns to a tool (empty without a plan).
   const SYSTEM_ASSIGNED: string[] = [];
+  const PLAN_CREATE_PRESETS: Partial<CreateSuchanfragen> = {};
   const [showErrors, setShowErrors] = useState(false);
   const REQUIRED_FIELDS = ['nutzer', 'suchart', 'anzahl_personen'] as const;
   const missingRequired = REQUIRED_FIELDS.filter(k => {
@@ -204,7 +206,7 @@ export function SuchanfragenDialog({ open, onClose, onSubmit, defaultValues, rec
 
   useEffect(() => {
     if (open) {
-      setFields(applyDefaults(normalizedDefaults ?? {}, formEnhancements.defaults) as Partial<Suchanfragen['fields']>);
+      setFields(applyDefaults({ ...(recordId ? {} : normalizeDefaults(PLAN_CREATE_PRESETS)), ...(normalizedDefaults ?? {}) }, formEnhancements.defaults) as Partial<Suchanfragen['fields']>);
       setPreview(null);
       setScanSuccess(false);
       setAiText('');
@@ -374,20 +376,24 @@ export function SuchanfragenDialog({ open, onClose, onSubmit, defaultValues, rec
     }
   }, []);
 
-  const DIALOG_INTENT = defaultValues
-    ? t('edit_entity', { entity: appLabel('suchanfragen') })
-    : t('new_entity', { entity: appLabel('suchanfragen') });
+  // EDIT is a record, not a prefill: openCreate(defaults) used to read „bearbeiten“
+  // (acceptance 4, L-42) because the title keyed on defaultValues
+  const DIALOG_INTENT = recordId
+    ? (formEnhancements.title?.edit ?? t('edit_entity', { entity: appLabel('suchanfragen') }))
+    : (formEnhancements.title?.create ?? t('new_entity', { entity: appLabel('suchanfragen') }));
+  // the dialog's word for a field — the config may rename it (S-3)
+  const labelFor = (k: string) => dialogLabel(formEnhancements, k, fieldLabel('suchanfragen', k));
 
   const fieldBlocks: Record<string, React.ReactNode> = {
     'nutzer': (
       <div key="nutzer" className="space-y-1.5">
-        <Label htmlFor="nutzer">{fieldLabel('suchanfragen', 'nutzer')} <span className="text-destructive" aria-hidden="true">*</span></Label>
+        <Label htmlFor="nutzer">{labelFor('nutzer')} <span className="text-destructive" aria-hidden="true">*</span></Label>
         <Combobox
           id="nutzer"
-          placeholder="Wer sucht?"
+          placeholder=""
           items={nutzerListAll.map(r => ({
             id: r.record_id,
-            label: String(r.fields.vorname ?? r.record_id),
+            label: displayNameOf('nutzer', r.fields as Record<string, unknown>) || r.record_id,
           }))}
           value={extractRecordId(fields.nutzer)}
           onChange={id => setFields(f => ({ ...f, nutzer: id ? createRecordUrl(APP_IDS.NUTZER, id) : undefined }))}
@@ -401,7 +407,7 @@ export function SuchanfragenDialog({ open, onClose, onSubmit, defaultValues, rec
     ),
     'suchart': (
       <div key="suchart" className="space-y-1.5">
-        <Label htmlFor="suchart">{fieldLabel('suchanfragen', 'suchart')} <span className="text-destructive" aria-hidden="true">*</span></Label>
+        <Label htmlFor="suchart">{labelFor('suchart')} <span className="text-destructive" aria-hidden="true">*</span></Label>
         <div role="radiogroup" className="flex flex-wrap gap-1.5">
           <button
             type="button"
@@ -437,13 +443,13 @@ export function SuchanfragenDialog({ open, onClose, onSubmit, defaultValues, rec
     ),
     'portal': (
       <div key="portal" className="space-y-1.5">
-        <Label htmlFor="portal">{fieldLabel('suchanfragen', 'portal')}</Label>
+        <Label htmlFor="portal">{labelFor('portal')}</Label>
         <Combobox
           id="portal"
-          placeholder="Welches Ferienportal?"
+          placeholder=""
           items={ferienportaleListAll.map(r => ({
             id: r.record_id,
-            label: String(r.fields.portalname ?? r.record_id),
+            label: displayNameOf('ferienportale', r.fields as Record<string, unknown>) || r.record_id,
           }))}
           value={extractRecordId(fields.portal)}
           onChange={id => setFields(f => ({ ...f, portal: id ? createRecordUrl(APP_IDS.FERIENPORTALE, id) : undefined }))}
@@ -454,10 +460,10 @@ export function SuchanfragenDialog({ open, onClose, onSubmit, defaultValues, rec
     ),
     'zeitraum_von': (
       <div key="zeitraum_von" className="space-y-1.5">
-        <Label htmlFor="zeitraum_von">{fieldLabel('suchanfragen', 'zeitraum_von')}</Label>
+        <Label htmlFor="zeitraum_von">{labelFor('zeitraum_von')}</Label>
         <DatePicker
           id="zeitraum_von"
-          placeholder="Wann beginnt die Reise?"
+          placeholder=""
           mode="date"
           value={fields.zeitraum_von ?? null}
           onChange={v => setFields(f => ({ ...f, zeitraum_von: v ?? undefined }))}
@@ -466,10 +472,10 @@ export function SuchanfragenDialog({ open, onClose, onSubmit, defaultValues, rec
     ),
     'zeitraum_bis': (
       <div key="zeitraum_bis" className="space-y-1.5">
-        <Label htmlFor="zeitraum_bis">{fieldLabel('suchanfragen', 'zeitraum_bis')}</Label>
+        <Label htmlFor="zeitraum_bis">{labelFor('zeitraum_bis')}</Label>
         <DatePicker
           id="zeitraum_bis"
-          placeholder="Wann endet die Reise?"
+          placeholder=""
           mode="date"
           value={fields.zeitraum_bis ?? null}
           onChange={v => setFields(f => ({ ...f, zeitraum_bis: v ?? undefined }))}
@@ -478,14 +484,14 @@ export function SuchanfragenDialog({ open, onClose, onSubmit, defaultValues, rec
     ),
     'reisetage': (
       <div key="reisetage" className="space-y-1.5">
-        <Label htmlFor="reisetage">{fieldLabel('suchanfragen', 'reisetage')}</Label>
+        <Label htmlFor="reisetage">{labelFor('reisetage')}</Label>
         <Input
           id="reisetage"
           type="number"
           inputMode="decimal"
           step="any"
           {...numberInputProps(formEnhancements, 'reisetage')}
-          placeholder="z. B. 7"
+          placeholder=""
           value={fields.reisetage !== undefined ? fields.reisetage : (computedValues['reisetage'] ?? '')}
           onChange={e => setFields(f => ({ ...f, reisetage: clampNumberValue(formEnhancements, 'reisetage', e.target.value) }))}
         />
@@ -493,14 +499,14 @@ export function SuchanfragenDialog({ open, onClose, onSubmit, defaultValues, rec
     ),
     'budget': (
       <div key="budget" className="space-y-1.5">
-        <Label htmlFor="budget">{fieldLabel('suchanfragen', 'budget')}</Label>
+        <Label htmlFor="budget">{labelFor('budget')}</Label>
         <Input
           id="budget"
           type="number"
           inputMode="decimal"
           step="any"
           {...numberInputProps(formEnhancements, 'budget')}
-          placeholder="z. B. 1500"
+          placeholder=""
           value={fields.budget !== undefined ? fields.budget : (computedValues['budget'] ?? '')}
           onChange={e => setFields(f => ({ ...f, budget: clampNumberValue(formEnhancements, 'budget', e.target.value) }))}
         />
@@ -508,14 +514,14 @@ export function SuchanfragenDialog({ open, onClose, onSubmit, defaultValues, rec
     ),
     'anzahl_personen': (
       <div key="anzahl_personen" className="space-y-1.5">
-        <Label htmlFor="anzahl_personen">{fieldLabel('suchanfragen', 'anzahl_personen')} <span className="text-destructive" aria-hidden="true">*</span></Label>
+        <Label htmlFor="anzahl_personen">{labelFor('anzahl_personen')} <span className="text-destructive" aria-hidden="true">*</span></Label>
         <Input
           id="anzahl_personen"
           type="number"
           inputMode="decimal"
           step="any"
           {...numberInputProps(formEnhancements, 'anzahl_personen')}
-          placeholder="z. B. 4"
+          placeholder=""
           value={fields.anzahl_personen !== undefined ? fields.anzahl_personen : (computedValues['anzahl_personen'] ?? '')}
           onChange={e => setFields(f => ({ ...f, anzahl_personen: clampNumberValue(formEnhancements, 'anzahl_personen', e.target.value) }))}
         />
@@ -526,10 +532,10 @@ export function SuchanfragenDialog({ open, onClose, onSubmit, defaultValues, rec
     ),
     'alter_personen': (
       <div key="alter_personen" className="space-y-1.5">
-        <Label htmlFor="alter_personen">{fieldLabel('suchanfragen', 'alter_personen')}</Label>
+        <Label htmlFor="alter_personen">{labelFor('alter_personen')}</Label>
         <Input
           id="alter_personen"
-          placeholder="z. B. 35, 33, 8, 5"
+          placeholder=""
           value={fields.alter_personen ?? ''}
           onChange={e => setFields(f => ({ ...f, alter_personen: e.target.value }))}
         />
@@ -537,10 +543,10 @@ export function SuchanfragenDialog({ open, onClose, onSubmit, defaultValues, rec
     ),
     'region': (
       <div key="region" className="space-y-1.5">
-        <Label htmlFor="region">{fieldLabel('suchanfragen', 'region')}</Label>
+        <Label htmlFor="region">{labelFor('region')}</Label>
         <Input
           id="region"
-          placeholder="z. B. Toskana"
+          placeholder=""
           value={fields.region ?? ''}
           onChange={e => setFields(f => ({ ...f, region: e.target.value }))}
         />
@@ -548,10 +554,10 @@ export function SuchanfragenDialog({ open, onClose, onSubmit, defaultValues, rec
     ),
     'subregion': (
       <div key="subregion" className="space-y-1.5">
-        <Label htmlFor="subregion">{fieldLabel('suchanfragen', 'subregion')}</Label>
+        <Label htmlFor="subregion">{labelFor('subregion')}</Label>
         <Input
           id="subregion"
-          placeholder="z. B. Chianti"
+          placeholder=""
           value={fields.subregion ?? ''}
           onChange={e => setFields(f => ({ ...f, subregion: e.target.value }))}
         />
@@ -559,7 +565,7 @@ export function SuchanfragenDialog({ open, onClose, onSubmit, defaultValues, rec
     ),
     'ferienart': (
       <div key="ferienart" className="space-y-1.5">
-        <Label htmlFor="ferienart">{fieldLabel('suchanfragen', 'ferienart')}</Label>
+        <Label htmlFor="ferienart">{labelFor('ferienart')}</Label>
         <div role="radiogroup" className="flex flex-wrap gap-1.5">
           <button
             type="button"
@@ -605,7 +611,7 @@ export function SuchanfragenDialog({ open, onClose, onSubmit, defaultValues, rec
     ),
     'ausstattung': (
       <div key="ausstattung" className="space-y-1.5">
-        <Label htmlFor="ausstattung">{fieldLabel('suchanfragen', 'ausstattung')}</Label>
+        <Label htmlFor="ausstattung">{labelFor('ausstattung')}</Label>
         <div className="space-y-2">
           <div className="flex items-center gap-2">
             <Checkbox
@@ -682,7 +688,7 @@ export function SuchanfragenDialog({ open, onClose, onSubmit, defaultValues, rec
     ),
     'suchstatus': (
       <div key="suchstatus" className="space-y-1.5">
-        <Label htmlFor="suchstatus">{fieldLabel('suchanfragen', 'suchstatus')}</Label>
+        <Label htmlFor="suchstatus">{labelFor('suchstatus')}</Label>
         <div role="radiogroup" className="flex flex-wrap gap-1.5">
           <button
             type="button"
@@ -728,10 +734,10 @@ export function SuchanfragenDialog({ open, onClose, onSubmit, defaultValues, rec
     ),
     'fehlermeldung': (
       <div key="fehlermeldung" className="space-y-1.5">
-        <Label htmlFor="fehlermeldung">{fieldLabel('suchanfragen', 'fehlermeldung')}</Label>
+        <Label htmlFor="fehlermeldung">{labelFor('fehlermeldung')}</Label>
         <Textarea
           id="fehlermeldung"
-          placeholder="Was passierte ohne Treffer?"
+          placeholder=""
           value={fields.fehlermeldung ?? ''}
           onChange={e => setFields(f => ({ ...f, fehlermeldung: e.target.value }))}
           rows={3}
@@ -739,7 +745,15 @@ export function SuchanfragenDialog({ open, onClose, onSubmit, defaultValues, rec
       </div>
     ),
   };
-  const orderedFields = applyFieldOrder(Object.keys(fieldBlocks), formEnhancements.fieldOrder);
+  // Fields this dialog never shows: the config's `hidden` and the fields the
+  // OVERVIEW changes with its own button (plan.dashboard.writes, how: button —
+  // a control, not a form value; S-3). A required field stays visible.
+  const DASHBOARD_BUTTON_FIELDS: string[] = [];
+  const ALWAYS_SHOWN: string[] = ['nutzer', 'suchart', 'anzahl_personen'];
+  // the values the plan's create flow sets itself (fixed:…): preset on create and
+  // not asked — the dialog is the record's door, the flow's rule still holds (S-12)
+  const HIDDEN = new Set<string>([...(formEnhancements.hidden ?? []), ...DASHBOARD_BUTTON_FIELDS, ...(recordId ? [] : Object.keys(PLAN_CREATE_PRESETS))].filter(k => !ALWAYS_SHOWN.includes(k)));
+  const orderedFields = dropHidden(applyFieldOrder(Object.keys(fieldBlocks), formEnhancements.fieldOrder), HIDDEN);
   const orderedFieldsKey = orderedFields.map((it) => typeof it === 'string' ? it : it.row.join('+')).join(',');
 
   // Render-Modell für Computed-Felder:
@@ -880,7 +894,7 @@ export function SuchanfragenDialog({ open, onClose, onSubmit, defaultValues, rec
                 ${scanning
                   ? 'border-primary/40 bg-primary/5'
                   : scanSuccess
-                    ? 'border-green-500/40 bg-green-50/50 dark:bg-green-950/20'
+                    ? 'border-success/40 bg-success/5'
                     : dragOver
                       ? 'border-primary bg-primary/10 scale-[1.01]'
                       : 'border-muted-foreground/25 hover:border-primary/50 hover:bg-muted/50'
@@ -899,11 +913,11 @@ export function SuchanfragenDialog({ open, onClose, onSubmit, defaultValues, rec
                 </div>
               ) : scanSuccess ? (
                 <div className="flex flex-col items-center justify-center py-8 gap-3">
-                  <div className="h-14 w-14 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-                    <IconCircleCheck className="h-7 w-7 text-green-600 dark:text-green-400" />
+                  <div className="h-14 w-14 rounded-full bg-success/10 flex items-center justify-center">
+                    <IconCircleCheck className="h-7 w-7 text-success" />
                   </div>
                   <div className="text-center">
-                    <p className="text-sm font-medium text-green-700 dark:text-green-400">{t('scan_success')}</p>
+                    <p className="text-sm font-medium text-success">{t('scan_success')}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">{t('scan_success_sub')}</p>
                   </div>
                 </div>
@@ -1020,7 +1034,7 @@ export function SuchanfragenDialog({ open, onClose, onSubmit, defaultValues, rec
                 if (SYSTEM_ASSIGNED.includes(k) && !recordId) {
                   return (
                     <div key={k} className="space-y-1.5 min-w-0">
-                      <Label>{fieldLabel('suchanfragen', k)}</Label>
+                      <Label>{labelFor(k)}</Label>
                       <p className="text-sm text-muted-foreground">{t('assigned_by_system')}</p>
                     </div>
                   );
